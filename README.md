@@ -1,9 +1,10 @@
 # RIS KPI (new silver logic) - processed surveys — PATCH: surveys without pothole data
 
 > **Patch copy** of `ris_kpi_golden_survey_processed` (branch `patch_fix_no_pothole`) for surveys whose silver folder
-> has **no `master_pothole` file**: `N/08078/01001/PB`, phase 1, cycle 1 (`upc_to_run.csv`). Everything else is the
-> same as the main project, including the output and log folders (`Processed_surveys/Zone=A/Phase=1/Cycle=1/UPC=N_08078_01001_PB/`,
-> `Processed_surveys/logs/N_08078_01001_PB_P1_C1_A/`).
+> has **no `master_pothole` file**, listed in `upc_to_run.csv`. Done: `N/08078/01001/PB` P1 C1 (Zone A). Current
+> list: the 8 Zone C surveys of the Zone C run that failed with "No master_pothole". Everything else is the same as
+> the main project, including the output and log folders (e.g. `Processed_surveys/Zone=C/Phase=1/Cycle=1/UPC=N_01001_04003_MP/`,
+> `Processed_surveys/logs/N_01001_04003_MP_P1_C1_C/`).
 >
 > - **`master_pothole` is optional** (`config.OPTIONAL_SILVER_TABLES`): a missing file is read as an empty table
 >   (warning in the log) instead of failing the survey.
