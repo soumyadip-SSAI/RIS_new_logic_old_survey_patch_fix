@@ -16,37 +16,37 @@ def test_load_silver_stacks_every_upc_folder(tmp_path):
     a = tmp_path / "Zone=B/Phase=2/Cycle=1/UPC=N_1/dlm_kpi_new"
     b = tmp_path / "Zone=B/Phase=1/Cycle=1/UPC=N_2"
     a.mkdir(parents=True), b.mkdir(parents=True)
-    (a / "master_pothole.csv").write_text(CSV_A)
-    pd.read_csv(pd.io.common.StringIO(CSV_B)).to_parquet(b / "master_pothole.parquet")
-    (a / "master_pothole_old.csv").write_text(CSV_A)                    # other table: not read
+    (a / "master_cracking_10m.csv").write_text(CSV_A)
+    pd.read_csv(pd.io.common.StringIO(CSV_B)).to_parquet(b / "master_cracking_10m.parquet")
+    (a / "master_cracking_10m_old.csv").write_text(CSV_A)                    # other table: not read
 
-    assert len(find_silver_files(tmp_path, "master_pothole", ALL)) == 2
-    df = load_silver(tmp_path, "master_pothole", scope=ALL)
+    assert len(find_silver_files(tmp_path, "master_cracking_10m", ALL)) == 2
+    df = load_silver(tmp_path, "master_cracking_10m", scope=ALL)
     assert sorted(df["upc"]) == ["N/1", "N/2"]                           # '_' form read as '/'
     assert set(df["phase"]) == {"1", "2"} and set(df["detected_on"]) == {"2026-04-21", "2024-11-10"}
     assert set(df["pavement_type"]) == {"Cement Concrete", "Asphalt"}   # spelling unified
     assert df["extra"].isna().sum() == 1                                 # column missing in one file: empty
-    assert load_silver(tmp_path, "master_pothole", keep_upcs=["N/2"], scope=ALL)["upc"].tolist() == ["N/2"]
-    assert load_silver(tmp_path, "master_pothole")["upc"].nunique() == 2   # default scope in tests: every folder
+    assert load_silver(tmp_path, "master_cracking_10m", keep_upcs=["N/2"], scope=ALL)["upc"].tolist() == ["N/2"]
+    assert load_silver(tmp_path, "master_cracking_10m")["upc"].nunique() == 2   # default scope in tests: every folder
     # scope: only the folders of one survey
     one = {"Zone": "B", "Phase": "1", "Cycle": "1", "UPC": "N/2"}
-    assert load_silver(tmp_path, "master_pothole", scope=one)["upc"].tolist() == ["N/2"]
-    assert len(find_silver_files(tmp_path, "master_pothole", {**ALL, "Phase": "2"})) == 1   # open Zone, fixed Phase
+    assert load_silver(tmp_path, "master_cracking_10m", scope=one)["upc"].tolist() == ["N/2"]
+    assert len(find_silver_files(tmp_path, "master_cracking_10m", {**ALL, "Phase": "2"})) == 1   # open Zone, fixed Phase
     with pytest.raises(FileNotFoundError, match="Zone=C"):
-        load_silver(tmp_path, "master_pothole", scope={**one, "Zone": "C"})
+        load_silver(tmp_path, "master_cracking_10m", scope={**one, "Zone": "C"})
 
 
 def test_load_silver_on_s3(fake_s3):
     root = "s3://bucket/NSV/Silver/new_logic"
-    fake_s3.put(f"{root}/Zone=B/Phase=2/Cycle=1/UPC=N_1/dlm_kpi_new/master_pothole.csv", CSV_A)
-    fake_s3.put(f"{root}/Zone=B/Phase=1/Cycle=1/UPC=N_2/master_pothole.csv", CSV_B)
+    fake_s3.put(f"{root}/Zone=B/Phase=2/Cycle=1/UPC=N_1/dlm_kpi_new/master_cracking_10m.csv", CSV_A)
+    fake_s3.put(f"{root}/Zone=B/Phase=1/Cycle=1/UPC=N_2/master_cracking_10m.csv", CSV_B)
     fake_s3.put(f"{root}/Zone=B/Phase=1/Cycle=1/UPC=N_2/master_ravelling.csv", CSV_B)
-    df = load_silver(root, "master_pothole", columns=["upc", "phase", "cycle", "detected_on"], scope=ALL)
+    df = load_silver(root, "master_cracking_10m", columns=["upc", "phase", "cycle", "detected_on"], scope=ALL)
     assert sorted(df["upc"]) == ["N/1", "N/2"] and list(df.columns) == ["upc", "phase", "cycle", "detected_on"]
-    one = load_silver(root, "master_pothole", scope={"Zone": "B", "Phase": "1", "Cycle": "1", "UPC": "N_2"})
+    one = load_silver(root, "master_cracking_10m", scope={"Zone": "B", "Phase": "1", "Cycle": "1", "UPC": "N_2"})
     assert one["upc"].tolist() == ["N/2"]
     both = [{"Zone": "B", "Phase": "1", "Cycle": "1", "UPC": "N_2"}, {"Zone": "B", "Phase": "2", "Cycle": "1", "UPC": "N/1"}]
-    assert sorted(load_silver(root, "master_pothole", scope=both)["upc"]) == ["N/1", "N/2"]
+    assert sorted(load_silver(root, "master_cracking_10m", scope=both)["upc"]) == ["N/1", "N/2"]
 
 
 def test_scope_folders_and_keep_scope():
@@ -73,13 +73,13 @@ def test_upc_list_file(tmp_path, monkeypatch):
     silver = tmp_path / "silver"
     for folder in ("Zone=B/Phase=2/Cycle=1/UPC=N_1", "Zone=B/Phase=1/Cycle=1/UPC=N_2", "Zone=A/Phase=1/Cycle=1/UPC=N_3"):
         (silver / folder).mkdir(parents=True)
-        (silver / folder / "master_pothole.csv").write_text(f"id,upc,phase,cycle\n1,{folder.split('UPC=')[1]},1,1\n")
+        (silver / folder / "master_cracking_10m.csv").write_text(f"id,upc,phase,cycle\n1,{folder.split('UPC=')[1]},1,1\n")
     monkeypatch.setattr(config, "UPC_LIST_FILE", listed)
     monkeypatch.setattr(config, "CONSIDER_UPC_LIST", True)
-    assert sorted(load_silver(silver, "master_pothole")["upc"]) == ["N/1", "N/2"]          # only the listed surveys
+    assert sorted(load_silver(silver, "master_cracking_10m")["upc"]) == ["N/1", "N/2"]          # only the listed surveys
     monkeypatch.setattr(config, "CONSIDER_UPC_LIST", False)
     monkeypatch.setattr(config, "SILVER_SCOPE", None)
-    assert sorted(load_silver(silver, "master_pothole")["upc"]) == ["N/1", "N/2", "N/3"]   # every folder
+    assert sorted(load_silver(silver, "master_cracking_10m")["upc"]) == ["N/1", "N/2", "N/3"]   # every folder
 
     gold = pd.DataFrame({"upc": ["N/1", "N/2", "N/3"], "zone": ["B", "B", "A"], "phase": ["2", "1", "1"],
                          "cycle": ["1", "1", "1"]})
@@ -87,9 +87,9 @@ def test_upc_list_file(tmp_path, monkeypatch):
 
     # a listed survey without the file: warning, the others are read; none at all: error
     extra = scopes + [{"Zone": "C", "UPC": "N/9"}]
-    assert load_silver(silver, "master_pothole", scope=extra)["upc"].nunique() == 2
+    assert load_silver(silver, "master_cracking_10m", scope=extra)["upc"].nunique() == 2
     with pytest.raises(FileNotFoundError, match="Zone=C"):
-        load_silver(silver, "master_pothole", scope=[{"Zone": "C", "UPC": "N/9"}])
+        load_silver(silver, "master_cracking_10m", scope=[{"Zone": "C", "UPC": "N/9"}])
     (tmp_path / "bad.csv").write_text("upc,phase\nN/1,1\n")
     with pytest.raises(ValueError, match="cycle"):
         read_upc_list(tmp_path / "bad.csv")
@@ -130,7 +130,7 @@ def test_optional_table_without_any_file_is_empty(tmp_path, monkeypatch):
     assert out.empty and {"id", "upc", "breach_flag", "pavement_type"} <= set(out.columns)
     import pytest
     with pytest.raises(FileNotFoundError):
-        load_silver(tmp_path, "master_pothole")
+        load_silver(tmp_path, "master_cracking_10m")
 
 
 def test_parquet_and_csv_of_one_table_are_read_once(tmp_path, monkeypatch):
@@ -141,7 +141,7 @@ def test_parquet_and_csv_of_one_table_are_read_once(tmp_path, monkeypatch):
     folder = tmp_path / "Zone=B/Phase=1/Cycle=1/UPC=N_1/dlm_kpi_new"
     folder.mkdir(parents=True)
     df = pd.DataFrame({"id": ["a", "b"], "upc": ["N/1", "N/1"]})
-    df.to_parquet(folder / "master_pothole.parquet")
-    df.to_csv(folder / "master_pothole.csv", index=False)
+    df.to_parquet(folder / "master_cracking_10m.parquet")
+    df.to_csv(folder / "master_cracking_10m.csv", index=False)
     monkeypatch.setattr(config, "SILVER_SCOPE", [{"Zone": "B", "Phase": "1", "Cycle": "1", "UPC": "N/1"}])
-    assert len(load_silver(tmp_path, "master_pothole")) == 2
+    assert len(load_silver(tmp_path, "master_cracking_10m")) == 2

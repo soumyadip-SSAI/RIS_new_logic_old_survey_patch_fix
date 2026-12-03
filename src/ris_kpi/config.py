@@ -134,7 +134,9 @@ POTHOLE_TABLE = "master_pothole"
 RAVELLING_TABLE = "master_ravelling"
 # Silver tables a run may lack completely: new-format surveys (deliverables D1-D4) have no ravelling, so with only
 # such surveys in the run there is no master_ravelling file at all. Read as an empty table (logged), not an error.
-OPTIONAL_SILVER_TABLES = [RAVELLING_TABLE]
+# PATCH (patch_fix_no_pothole): master_pothole too, for surveys whose silver has no pothole file
+# (N/08078/01001/PB phase 1 cycle 1); see RisView.BLANK_WHEN_NO_SILVER_ROWS for the ris_view_data values.
+OPTIONAL_SILVER_TABLES = [RAVELLING_TABLE, POTHOLE_TABLE]
 # Rows used for the CA values ('As per CA'); 10m rows with this threshold_name only are dropped ('As per IRC')
 CA_THRESHOLD_NAME = "As per CA"
 IRC_ONLY_THRESHOLD = "As per IRC"
@@ -182,6 +184,11 @@ class RisView:
     }
 
     # --- ris_view_data ---
+    # PATCH (patch_fix_no_pothole): defect types whose silver table has no rows in the survey (file missing, see
+    # OPTIONAL_SILVER_TABLES) get their ris_view_data rows with total_defects_ca / affected_length_ca_m / _km EMPTY
+    # (not available) instead of 0. The rows are still written: one per pavement group of the survey's Cracking rows,
+    # open and close. Total sums the other defect types (ris_view/view_table.py). ris_trends does not use potholes.
+    BLANK_WHEN_NO_SILVER_ROWS = ["Pothole"]
     # True = rows with an empty upc_id / survey_id / survey_source_id are dropped (logged); from .env
     DROP_ROWS_WITHOUT_IDS = DROP_ROWS_WITHOUT_IDS
     # Several survey_schedule_ids for one upc + phase + cycle: True = pick by wfm_survey_schedule; from .env

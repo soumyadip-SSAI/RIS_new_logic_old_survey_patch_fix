@@ -1,4 +1,19 @@
-# RIS KPI (new silver logic) - processed surveys
+# RIS KPI (new silver logic) - processed surveys — PATCH: surveys without pothole data
+
+> **Patch copy** of `ris_kpi_golden_survey_processed` (branch `patch_fix_no_pothole`) for surveys whose silver folder
+> has **no `master_pothole` file**: `N/08078/01001/PB`, phase 1, cycle 1 (`upc_to_run.csv`). Everything else is the
+> same as the main project, including the output and log folders (`Processed_surveys/Zone=A/Phase=1/Cycle=1/UPC=N_08078_01001_PB/`,
+> `Processed_surveys/logs/N_08078_01001_PB_P1_C1_A/`).
+>
+> - **`master_pothole` is optional** (`config.OPTIONAL_SILVER_TABLES`): a missing file is read as an empty table
+>   (warning in the log) instead of failing the survey.
+> - **`ris_view_data` Pothole rows are kept, with empty values** (`RisView.BLANK_WHEN_NO_SILVER_ROWS`): one row per
+>   pavement group of the survey's Cracking rows (Cement Concrete / Asphalt), open and close, with `total_defects_ca`,
+>   `affected_length_ca_m` and `affected_length_ca_km` empty (not 0). `Total` sums the other defect types.
+>   A survey that has pothole rows is calculated as in the main project.
+> - **Not affected:** `intermediate_10m_data` and `ris_trends_data` never use potholes. The `master_pothole.csv` in
+>   the output folder has headers only.
+
 
 Gold for the surveys already processed into silver, run by hand (no cron), **one survey at a time**:
 

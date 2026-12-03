@@ -61,7 +61,9 @@ def run(mode=UPDATE, surveys=None, run_time=None):
                                        cfg.FILTER_BY_PROJECT_MASTER)["intermediate_10m_data"]
 
     # --- 3. Counts (silver status) + affected lengths (intermediate_10m_data) per defect / pavement / status ---
-    rows = build_view(tables, intermediate, project)
+    # PATCH (patch_fix_no_pothole): Pothole without any silver row (no master_pothole file) -> its values empty
+    blank = [d for d in cfg.BLANK_WHEN_NO_SILVER_ROWS if tables[d].empty]
+    rows = build_view(tables, intermediate, project, blank_defects=blank)
 
     # --- 4. DB ids ---
     rows = drop_rows_without_ids(add_db_ids(rows, db_tables, cfg.SURVEY_ID_FALLBACK), drop=cfg.DROP_ROWS_WITHOUT_IDS)

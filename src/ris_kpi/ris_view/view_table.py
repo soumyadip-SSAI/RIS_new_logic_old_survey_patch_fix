@@ -14,6 +14,11 @@ affected_length_ca_km = affected_length_ca_m / 1000
 
 Pavement group: Cracking / Pothole split into 'Cement Concrete' and 'Asphalt' (any other pavement_type, e.g. Hybrid or
 empty -> 'Asphalt'); other defect types and Total: empty. Every grain gets an open and a close row (0 when missing).
+
+PATCH (patch_fix_no_pothole) — blank_defects (RisView.BLANK_WHEN_NO_SILVER_ROWS, only the defect types whose silver
+table has no rows): their rows are still written, one per pavement group of the survey's Cracking rows, open and close,
+with total_defects_ca / affected_length_ca_m / affected_length_ca_km EMPTY (not available) instead of 0. Total sums
+the other defect types.
 """
 import logging
 
@@ -89,12 +94,23 @@ def _with_statuses(grains):
     return grains.drop_duplicates().merge(pd.DataFrame({"status": STATUSES}), how="cross")
 
 
-def build_view(count_tables, intermediate_10m, upc_lengths):
+def blank_grains(grains, defect, like="Cracking"):
+    """Grains of a defect type without silver rows: the survey's pavement groups of `like` (Cracking, the same
+    Cement Concrete / Asphalt split), relabelled."""
+    return grains[grains["defect_type"] == like].assign(defect_type=defect)
+
+
+def build_view(count_tables, intermediate_10m, upc_lengths, blank_defects=()):
     """Every grain x open / close with total_defects_ca / affected_length_ca_m / _km and the UPC lengths; also the
-    survey columns (source_system, zone) used by the DB id joins."""
+    survey columns (source_system, zone) used by the DB id joins. blank_defects: see the module doc (PATCH)."""
     grains, counts = defect_counts(count_tables)
     lengths = defect_lengths(intermediate_10m)
     grains = pd.concat([grains, lengths[GRAIN]], ignore_index=True)
+    blank_defects = list(blank_defects)
+    if blank_defects:
+        grains = pd.concat([grains] + [blank_grains(grains, d) for d in blank_defects], ignore_index=True)
+        log.warning("%s: no silver rows in the survey — rows written with total_defects_ca / affected_length_ca_m / "
+                    "affected_length_ca_km empty (RisView.BLANK_WHEN_NO_SILVER_ROWS)", ", ".join(blank_defects))
 
     # defect rows: every grain x open / close, counts and lengths (0 when missing)
     rows = (_with_statuses(grains)
@@ -115,6 +131,10 @@ def build_view(count_tables, intermediate_10m, upc_lengths):
     view = pd.concat([rows, totals], ignore_index=True)
     view["affected_length_ca_m"] = view["affected_length_ca_m"].round(3)
     view["affected_length_ca_km"] = (view["affected_length_ca_m"] / 1000).round(6)
+    blank = view["defect_type"].isin(blank_defects).to_numpy()
+    view["total_defects_ca"] = view["total_defects_ca"].astype("Int64")       # whole numbers, empty allowed
+    view.loc[blank, "total_defects_ca"] = pd.NA
+    view.loc[blank, ["affected_length_ca_m", "affected_length_ca_km"]] = float("nan")
     view = view.merge(upc_lengths, on="upc", how="left", validate="many_to_one")
 
     order = {d: i for i, d in enumerate(DEFECT_ORDER)}
